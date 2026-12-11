@@ -1,0 +1,34 @@
+# TokuTienda (app Android)
+
+App para manejar las tiendas hechas con el motor (`~/Escritorio/_MOTOR_TIENDA`) desde el teléfono,
+sin abrir el navegador. Kotlin con vistas armadas en código, igual que Pandi Calculadora.
+
+- **Lista de tiendas** (`Tiendas.kt`, preferencias «tiendas»): vienen cargadas TOKU53, El Estanque Café
+  y Toku43; se pueden agregar (alcanza con escribir «mitienda.com»), cambiar y borrar. Si el nombre
+  se deja vacío, la app lo toma de la tienda (`TIENDA_SETTINGS.store_name`). Abre sola la última usada.
+- **Panel**: muestra `<tienda>/admin.html` en una vista web propia. La sesión queda guardada.
+  Barra de arriba con el nombre, «Recargar» y «Tiendas». Atrás vuelve de página y después a la lista.
+  Enlaces de otros sitios (WhatsApp, Mercado Pago…) se abren en su app.
+- Lo que la vista web sola no trae, resuelto en `MainActivity.kt`:
+  - Fotos de productos: galería o cámara; «Sacar foto» (`capture=`) abre la cámara directo.
+  - Cámara para el lector de códigos (caja, consultar precios). **El `BarcodeDetector` de la vista web
+    cierra la app** (pide Google Play Services en el manifiesto): se borra al empezar cada página
+    (`AL_EMPEZAR`, con androidx.webkit) y la tienda usa ZXing.
+  - «Decir en voz alta»: la vista web no habla; `speechSynthesis` se reemplaza por la voz del
+    teléfono (TextToSpeech) a través de `TokuTiendaApp.hablar/callar`.
+  - Imprimir (tickets, etiquetas): `window.print` → impresión de Android (también guarda PDF).
+  - Descargas (planilla, clientes): se bajan con la sesión y quedan en Descargas, con Abrir/Compartir.
+  - Cartel propio si la tienda no responde (sin internet o PC de la tienda apagada).
+- Tráfico sin cifrar permitido solo para localhost/10.0.2.2 (pruebas), `res/xml/red.xml`.
+- La versión de prueba (`assembleDebug`) se instala aparte como `.prueba` y permite inspeccionar la
+  página con las herramientas de Chrome (`adb forward tcp:9333 localabstract:webview_devtools_remote_<pid>`).
+
+## Probar
+Copia de una tienda en el scratchpad con un usuario de prueba, servida en 127.0.0.1:50599, y
+`adb reverse tcp:50599 tcp:50599`; en la app: Agregar una tienda → `http://localhost:50599`.
+
+## Publicar una versión
+1. Subir `versionCode` y `versionName` en `app/build.gradle.kts`.
+2. `scripts/publicar.sh` (necesita `~/.android-keys/tokutienda.properties`, firma permanente).
+   Las apps instaladas se actualizan solas desde la rama `actualizaciones` del repo
+   `ledesmamatiasarispe/tokutienda-app` (tiene que ser público).
