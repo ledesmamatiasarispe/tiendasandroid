@@ -6,7 +6,7 @@
 # para que el repositorio no crezca con cada APK).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-REPO=git@github.com:ledesmamatiasarispe/tokutienda-app.git
+REPO=git@github.com:ledesmamatiasarispe/tiendasandroid.git
 CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
 NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
 [ -f "$HOME/.android-keys/tokutienda.properties" ] || { echo "Falta la clave permanente"; exit 1; }

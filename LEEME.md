@@ -31,4 +31,4 @@ Copia de una tienda en el scratchpad con un usuario de prueba, servida en 127.0.
 1. Subir `versionCode` y `versionName` en `app/build.gradle.kts`.
 2. `scripts/publicar.sh` (necesita `~/.android-keys/tokutienda.properties`, firma permanente).
    Las apps instaladas se actualizan solas desde la rama `actualizaciones` del repo
-   `ledesmamatiasarispe/tokutienda-app` (tiene que ser público).
+   `ledesmamatiasarispe/tiendasandroid` (tiene que ser público).

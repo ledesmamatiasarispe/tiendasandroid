@@ -22,7 +22,7 @@ import java.net.URL
  */
 object Updater {
     private const val BASE =
-        "https://raw.githubusercontent.com/ledesmamatiasarispe/tokutienda-app/actualizaciones/"
+        "https://raw.githubusercontent.com/ledesmamatiasarispe/tiendasandroid/actualizaciones/"
     private const val CANAL = "actualizaciones"
     private const val CADA_MS = 60 * 60 * 1000L   // como mucho una consulta por hora
 
