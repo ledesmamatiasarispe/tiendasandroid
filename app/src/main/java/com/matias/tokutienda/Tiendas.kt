@@ -30,13 +30,7 @@ class Tiendas(private val ctx: Context) {
 
     init {
         val txt = prefs().getString("lista", null)
-        if (txt == null) {
-            // Primera vez: las tiendas que ya existen, para no tener que escribir la dirección.
-            lista += Tienda(nuevoId(), "TOKU53", "https://mat.tailb99f08.ts.net:8443", true)
-            lista += Tienda(nuevoId(), "El Estanque Café", "https://desktop-cg8tfjb.tailb99f08.ts.net", true)
-            lista += Tienda(nuevoId(), "Toku43", "https://desktop-urcn62r.tailb99f08.ts.net", true)
-            guardar()
-        } else {
+        if (txt != null) {
             val a = JSONArray(txt)
             for (i in 0 until a.length()) {
                 val j = a.getJSONObject(i)
@@ -44,11 +38,22 @@ class Tiendas(private val ctx: Context) {
                     j.optBoolean("nombreAuto", false))
             }
         }
+        // La 1.0 venía con tres tiendas cargadas de fábrica: se sacan una sola vez.
+        if (!prefs().getBoolean("sinPredefinidas", false)) {
+            lista.removeAll { it.direccion in PREDEFINIDAS }
+            guardar()
+            prefs().edit().putBoolean("sinPredefinidas", true).apply()
+        }
     }
 
     var ultima: String?
         get() = prefs().getString("ultima", null)
         set(v) { prefs().edit().putString("ultima", v).apply() }
+
+    /** La tienda que se abre sola al iniciar la app (null = mostrar la lista). */
+    var fija: String?
+        get() = prefs().getString("fija", null)
+        set(v) { prefs().edit().putString("fija", v).apply() }
 
     fun buscar(id: String?) = lista.firstOrNull { it.id == id }
 
@@ -59,6 +64,12 @@ class Tiendas(private val ctx: Context) {
     }
 
     companion object {
+        private val PREDEFINIDAS = setOf(
+            "https://mat.tailb99f08.ts.net:8443",
+            "https://desktop-cg8tfjb.tailb99f08.ts.net",
+            "https://desktop-urcn62r.tailb99f08.ts.net",
+        )
+
         fun nuevoId() = UUID.randomUUID().toString()
 
         /**

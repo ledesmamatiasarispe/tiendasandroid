@@ -3,11 +3,15 @@
 App para manejar las tiendas hechas con el motor (`~/Escritorio/_MOTOR_TIENDA`) desde el teléfono,
 sin abrir el navegador. Kotlin con vistas armadas en código, igual que Pandi Calculadora.
 
-- **Lista de tiendas** (`Tiendas.kt`, preferencias «tiendas»): vienen cargadas TOKU53, El Estanque Café
-  y Toku43; se pueden agregar (alcanza con escribir «mitienda.com»), cambiar y borrar. Si el nombre
-  se deja vacío, la app lo toma de la tienda (`TIENDA_SETTINGS.store_name`). Abre sola la última usada.
+- **Lista de tiendas** (`Tiendas.kt`, preferencias «tiendas»): empieza vacía
+  (desde la 1.1; a quien tenía la 1.0 se le sacan una vez las tres que venían de fábrica, clave
+  «sinPredefinidas»). Se pueden agregar (alcanza con escribir «mitienda.com»), cambiar y borrar. Si el
+  nombre se deja vacío, la app lo toma de la tienda (`TIENDA_SETTINGS.store_name`). Al iniciar abre la
+  tienda marcada con «Abrir esta tienda directo al iniciar la app» (clave «fija»); si no hay ninguna
+  marcada y hay una sola tienda, esa; si no, la lista.
 - **Panel**: muestra `<tienda>/admin.html` en una vista web propia. La sesión queda guardada.
-  Barra de arriba con el nombre, «Recargar» y «Tiendas». Atrás vuelve de página y después a la lista.
+  Pantalla completa, sin barra propia (solo una rayita de carga). Atrás vuelve de página y, al llegar
+  al comienzo, a la lista de tiendas; Atrás en la lista cierra la app.
   Enlaces de otros sitios (WhatsApp, Mercado Pago…) se abren en su app.
 - Lo que la vista web sola no trae, resuelto en `MainActivity.kt`:
   - Fotos de productos: galería o cámara; «Sacar foto» (`capture=`) abre la cámara directo.

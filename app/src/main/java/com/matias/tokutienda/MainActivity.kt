@@ -38,6 +38,7 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
@@ -70,7 +71,6 @@ class MainActivity : ComponentActivity() {
     private lateinit var raiz: FrameLayout
     private lateinit var web: WebView
     private lateinit var panel: LinearLayout
-    private lateinit var titulo: TextView
     private lateinit var progreso: ProgressBar
     private lateinit var error: LinearLayout
     private lateinit var errorTexto: TextView
@@ -155,8 +155,9 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = atras()
         })
-        val ultima = tiendas.buscar(tiendas.ultima)
-        if (ultima != null) abrir(ultima) else mostrarTiendas()
+        // Al iniciar: la tienda elegida para abrir directo; si hay una sola, esa; si no, la lista.
+        val inicio = tiendas.buscar(tiendas.fija) ?: tiendas.lista.singleOrNull()
+        if (inicio != null) abrir(inicio) else mostrarTiendas()
         revisarActualizacion()
     }
 
@@ -179,14 +180,12 @@ class MainActivity : ComponentActivity() {
 
     private fun atras() {
         if (!enPanel) {
-            // Desde la lista de tiendas: volver al panel que estaba abierto, o salir.
-            if (actual != null) mostrarPanel() else finish()
+            finish()
         } else if (error.visibility != View.VISIBLE && web.canGoBack()) {
             web.goBack()
-        } else if (tiendas.lista.size > 1) {
-            mostrarTiendas()
         } else {
-            finish()
+            // Sin barra arriba: Atrás desde el comienzo del panel lleva a la lista de tiendas.
+            mostrarTiendas()
         }
     }
 
@@ -229,35 +228,7 @@ class MainActivity : ComponentActivity() {
         if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true)
         panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.WHITE) }
 
-        // Barra de arriba: nombre de la tienda, Recargar y Tiendas.
-        val barra = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundColor(AZUL_OSCURO)
-            setPadding(dp(12), dp(4), dp(6), dp(4))
-        }
-        titulo = texto("", 17f, true, Color.WHITE).apply {
-            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            isFocusable = true
-            titular()
-        }
-        barra.addView(titulo, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        fun botonBarra(s: String, alTocar: () -> Unit) = Button(this).apply {
-            text = s; isAllCaps = false; textSize = 15f; setTextColor(Color.WHITE)
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(dp(10), 0, dp(10), 0); minWidth = 0; minimumWidth = 0
-            setOnClickListener { alTocar() }
-        }
-        barra.addView(botonBarra("Recargar") { recargar() })
-        barra.addView(botonBarra("Tiendas") { mostrarTiendas() })
-        panel.addView(barra)
-
-        progreso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            max = 100; visibility = View.GONE
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        }
-        panel.addView(progreso, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3)))
-
+        // Sin barra propia: la tienda ocupa toda la pantalla.
         val cuerpo = FrameLayout(this)
         web = WebView(this)
         cuerpo.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -273,6 +244,12 @@ class MainActivity : ComponentActivity() {
         error.addView(conMargen(boton("Reintentar") { recargar() }))
         error.addView(conMargen(boton("Elegir otra tienda", false) { mostrarTiendas() }))
         cuerpo.addView(error, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Rayita de "cargando", encima de la página.
+        progreso = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100; visibility = View.GONE
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+        cuerpo.addView(progreso, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP))
         panel.addView(cuerpo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
         CookieManager.getInstance().setAcceptCookie(true)
@@ -307,8 +284,6 @@ class MainActivity : ComponentActivity() {
 
     private fun abrir(t: Tienda) {
         tiendas.ultima = t.id
-        titulo.text = t.nombre
-        titulo.contentDescription = "Tienda ${t.nombre}"
         mostrarPanel()
         if (actual?.id == t.id && actual?.direccion == t.direccion && error.visibility != View.VISIBLE) return
         actual = t
@@ -384,8 +359,6 @@ class MainActivity : ComponentActivity() {
         if (nombre.isEmpty() || !t.nombreAuto || nombre == t.nombre) return
         t.nombre = nombre
         tiendas.guardar()
-        titulo.text = nombre
-        titulo.contentDescription = "Tienda $nombre"
     }
 
     private inner class Cromo : WebChromeClient() {
@@ -575,7 +548,7 @@ class MainActivity : ComponentActivity() {
         enPanel = false
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         col.addView(conMargen(texto("TokuTienda", 26f, true, AZUL_OSCURO).apply { titular() }, abajo = 4))
-        col.addView(conMargen(texto("Elegí la tienda que querés manejar.", 16f, color = GRIS), abajo = 16))
+        col.addView(conMargen(texto("Elegí la tienda que querés manejar. Desde la tienda, el botón Atrás del teléfono vuelve a esta lista.", 16f, color = GRIS), abajo = 16))
 
         if (tiendas.lista.isEmpty()) col.addView(conMargen(texto("Todavía no hay tiendas. Agregá una con el botón de abajo.", 16f)))
         for (t in tiendas.lista) {
@@ -603,6 +576,15 @@ class MainActivity : ComponentActivity() {
             fila.addView(boton("Cambiar", false) { editar(t) }.apply { contentDescription = "Cambiar o borrar ${t.nombre}" },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             tarjeta.addView(fila)
+            tarjeta.addView(CheckBox(this).apply {
+                text = "Abrir esta tienda directo al iniciar la app"
+                textSize = 15f; setTextColor(AZUL_OSCURO)
+                isChecked = tiendas.fija == t.id
+                setOnCheckedChangeListener { _, marcado ->
+                    if (marcado) tiendas.fija = t.id else if (tiendas.fija == t.id) tiendas.fija = null
+                    mostrarTiendas()   // desmarca la que estaba elegida antes
+                }
+            })
             col.addView(conMargen(tarjeta, abajo = 12))
         }
         col.addView(conMargen(boton("Agregar una tienda") { editar(null) }, arriba = 4, abajo = 28))
@@ -680,6 +662,7 @@ class MainActivity : ComponentActivity() {
                 tiendas.guardar()
                 if (actual?.id == t.id) { actual = null; web.loadUrl("about:blank") }
                 if (tiendas.ultima == t.id) tiendas.ultima = null
+                if (tiendas.fija == t.id) tiendas.fija = null
                 aviso("Se sacó ${t.nombre} de la lista.")
                 mostrarTiendas()
             }
