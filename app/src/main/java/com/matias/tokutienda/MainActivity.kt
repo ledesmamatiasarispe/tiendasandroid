@@ -68,6 +68,7 @@ import java.util.Locale
 class MainActivity : ComponentActivity() {
 
     private lateinit var tiendas: Tiendas
+    private lateinit var precarga: Precarga
     private lateinit var raiz: FrameLayout
     private lateinit var web: WebView
     private lateinit var panel: LinearLayout
@@ -149,6 +150,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         tiendas = Tiendas(this)
+        precarga = Precarga(this)
         raiz = FrameLayout(this).apply { fitsSystemWindows = true; setBackgroundColor(AZUL_OSCURO) }
         setContentView(raiz)
         armarPanel()
@@ -329,6 +331,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class Cliente : WebViewClient() {
+        /** Para que la caja cargue más rápido (ver Precarga). */
+        override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            val u = request.url
+            if (request.method != "GET" || !esDeLaTienda(u)) return null
+            if (request.isForMainFrame) {
+                if (u.path == "/caja") precarga.empezar("${u.scheme}://${u.authority}")
+                return null
+            }
+            return precarga.responder(u)
+        }
+
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val u = request.url
             if (esDeLaTienda(u)) {

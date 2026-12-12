@@ -39,3 +39,11 @@ Copia de una tienda en el scratchpad con un usuario de prueba, servida en 127.0.
 2. `scripts/publicar.sh` (necesita `~/.android-keys/tokutienda.properties`, firma permanente).
    Las apps instaladas se actualizan solas desde la rama `actualizaciones` del repo
    `ledesmamatiasarispe/tiendasandroid` (tiene que ser público).
+
+## Carga rápida de la caja (1.3, `Precarga.kt`)
+- ZXing (`/vendor/zxing-0.23.0.min.js`, 362 KB) va dentro de la app (`app/src/main/assets`) y se
+  sirve desde ahí. Si el motor cambia de versión de ZXing, copiar el nuevo y cambiar `Precarga.ZXING`.
+- Al pedirse `/caja`, la app revisa en paralelo `tienda.css`, `panel.css`, `tienda-comun.js` y
+  `lector-camara.js` con su ETag (304 = usa la copia guardada por tienda en `files/caja/`; 200 =
+  guarda la nueva). Nunca usa una copia vieja si la tienda contesta. Si `caja.html` pasa a cargar
+  otros archivos, agregarlos a `Precarga.ARCHIVOS`.
