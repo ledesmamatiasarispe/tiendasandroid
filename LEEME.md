@@ -9,7 +9,10 @@ sin abrir el navegador. Kotlin con vistas armadas en código, igual que Pandi Ca
   nombre se deja vacío, la app lo toma de la tienda (`TIENDA_SETTINGS.store_name`). Al iniciar abre la
   tienda marcada con «Abrir esta tienda directo al iniciar la app» (clave «fija»); si no hay ninguna
   marcada y hay una sola tienda, esa; si no, la lista.
-- **Panel**: muestra `<tienda>/admin.html` en una vista web propia. La sesión queda guardada.
+- **Solo la caja** (desde la 1.2): muestra `<tienda>/caja` en una vista web propia, con su propio
+  ingreso de usuario. La sesión queda guardada. No deja abrir otras páginas de la tienda (solo `/caja`,
+  `/api/…` y `/static/…`) y esconde «Ir al panel» con CSS (no borrarlo: la caja lo usa al entrar y se
+  traba). Si la tienda no tiene `/caja` (404) avisa que hay que actualizarla.
   Pantalla completa, sin barra propia (solo una rayita de carga). Atrás vuelve de página y, al llegar
   al comienzo, a la lista de tiendas; Atrás en la lista cierra la app.
   Enlaces de otros sitios (WhatsApp, Mercado Pago…) se abren en su app.

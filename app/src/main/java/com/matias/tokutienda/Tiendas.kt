@@ -17,7 +17,8 @@ class Tienda(
     var nombreAuto: Boolean,
 ) {
     val host: String get() = Uri.parse(direccion).host ?: ""
-    val panel: String get() = "$direccion/admin.html"
+    /** La app es solo la caja de la tienda. */
+    val panel: String get() = "$direccion/caja"
 
     fun aJson() = JSONObject().put("id", id).put("nombre", nombre).put("direccion", direccion)
         .put("nombreAuto", nombreAuto)

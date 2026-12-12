@@ -59,8 +59,8 @@ import java.net.URL
 import java.util.Locale
 
 /**
- * TokuTienda: el panel de administración de las tiendas, dentro de una app.
- * Muestra la página /admin.html de la tienda elegida en una vista web propia (sin navegador) y
+ * TokuTienda: la caja de las tiendas, dentro de una app (desde la 1.2 solo la caja).
+ * Muestra la página /caja de la tienda elegida en una vista web propia (sin navegador) y
  * agrega lo que una vista web sola no trae: elegir fotos o sacarlas con la cámara, el lector de
  * códigos de barras, bajar planillas, imprimir tickets y etiquetas, y abrir WhatsApp o Mercado
  * Pago en su app.
@@ -309,6 +309,12 @@ class MainActivity : ComponentActivity() {
         return u != null && (u.scheme == "https" || u.scheme == "http") && u.host == t.host
     }
 
+    /** Lo que la caja puede abrir: la caja misma y los pedidos y archivos que usa. */
+    private fun esDeLaCaja(u: Uri): Boolean {
+        val p = u.path ?: ""
+        return p == "/caja" || p == "/panel/caja" || p.startsWith("/api/") || p.startsWith("/static/")
+    }
+
     /** Enlaces que no son de la tienda (WhatsApp, Mercado Pago, mapas, teléfono…): en su app. */
     private fun abrirAfuera(u: Uri) {
         try {
@@ -324,8 +330,14 @@ class MainActivity : ComponentActivity() {
 
     private inner class Cliente : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-            if (esDeLaTienda(request.url)) return false
-            abrirAfuera(request.url)
+            val u = request.url
+            if (esDeLaTienda(u)) {
+                // Solo la caja: el resto del panel y la tienda no se abren desde la app.
+                if (esDeLaCaja(u)) return false
+                aviso("Esta app es solo para la caja. El resto de la tienda se maneja desde la computadora.")
+                return true
+            }
+            abrirAfuera(u)
             return true
         }
 
@@ -333,6 +345,11 @@ class MainActivity : ComponentActivity() {
             if (limpiarHistorial) { view.clearHistory(); limpiarHistorial = false }
             if (!esDeLaTienda(Uri.parse(url ?: ""))) return
             view.evaluateJavascript(AL_EMPEZAR, null)   // por si el teléfono no soporta correrlo al empezar
+            // Esconder "Ir al panel" de la caja (en la app solo está la caja). Se esconde y no se
+            // borra: la caja lo usa al entrar y sin él se traba.
+            view.evaluateJavascript("""(function(){if(document.getElementById('app-solo-caja'))return;
+              var s=document.createElement('style');s.id='app-solo-caja';
+              s.textContent='#enlace-panel{display:none !important}';document.head.appendChild(s);})()""", null)
             // Imprimir (tickets de la caja, etiquetas) con la impresión de Android.
             view.evaluateJavascript("window.print = function () { TokuTiendaApp.imprimir(document.title || ''); };", null)
             // El nombre de la tienda, para la barra y la lista.
@@ -346,7 +363,13 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, resp: WebResourceResponse) {
-            if (!request.isForMainFrame || resp.statusCode < 500) return
+            if (!request.isForMainFrame) return
+            if (resp.statusCode == 404) {
+                mostrarError("${actual?.nombre ?: "Esta tienda"} todavía no tiene la caja.\n\n" +
+                    "Hay que actualizar el sistema de la tienda en su computadora.")
+                return
+            }
+            if (resp.statusCode < 500) return
             mostrarError("${actual?.nombre ?: "La tienda"} no responde en este momento.\n\n" +
                 "Puede que la computadora de la tienda esté apagada o reiniciándose. Probá de nuevo en un rato.")
         }
@@ -548,7 +571,7 @@ class MainActivity : ComponentActivity() {
         enPanel = false
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(16), dp(16), dp(24)) }
         col.addView(conMargen(texto("TokuTienda", 26f, true, AZUL_OSCURO).apply { titular() }, abajo = 4))
-        col.addView(conMargen(texto("Elegí la tienda que querés manejar. Desde la tienda, el botón Atrás del teléfono vuelve a esta lista.", 16f, color = GRIS), abajo = 16))
+        col.addView(conMargen(texto("Elegí la tienda donde vas a cobrar: se abre su caja. Desde la caja, el botón Atrás del teléfono vuelve a esta lista.", 16f, color = GRIS), abajo = 16))
 
         if (tiendas.lista.isEmpty()) col.addView(conMargen(texto("Todavía no hay tiendas. Agregá una con el botón de abajo.", 16f)))
         for (t in tiendas.lista) {
