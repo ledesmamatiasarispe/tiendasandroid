@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var tiendas: Tiendas
     private lateinit var precarga: Precarga
+    private lateinit var logos: Logo
     private lateinit var raiz: FrameLayout
     private lateinit var web: WebView
     private lateinit var panel: LinearLayout
@@ -151,6 +152,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         tiendas = Tiendas(this)
         precarga = Precarga(this)
+        logos = Logo(this)
         raiz = FrameLayout(this).apply { fitsSystemWindows = true; setBackgroundColor(AZUL_OSCURO) }
         setContentView(raiz)
         armarPanel()
@@ -158,9 +160,17 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = atras()
         })
         // Al iniciar: la tienda elegida para abrir directo; si hay una sola, esa; si no, la lista.
-        val inicio = tiendas.buscar(tiendas.fija) ?: tiendas.lista.singleOrNull()
+        // Si se entró por el acceso directo de una tienda (pantalla de inicio), esa.
+        val inicio = tiendas.buscar(intent?.getStringExtra(EXTRA_TIENDA))
+            ?: tiendas.buscar(tiendas.fija) ?: tiendas.lista.singleOrNull()
         if (inicio != null) abrir(inicio) else mostrarTiendas()
+        Thread { logos.refrescarAccesos(tiendas.lista) }.start()
         revisarActualizacion()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        tiendas.buscar(intent.getStringExtra(EXTRA_TIENDA))?.let { abrir(it) }
     }
 
     override fun onPause() {
@@ -287,6 +297,14 @@ class MainActivity : ComponentActivity() {
     private fun abrir(t: Tienda) {
         tiendas.ultima = t.id
         mostrarPanel()
+        // Logo y color de la tienda en "apps abiertas"; se revisa si la tienda cambió el logo.
+        logos.ponerEnRecientes(this, t)
+        Thread {
+            if (logos.actualizar(t)) {
+                runOnUiThread { if (actual?.id == t.id) logos.ponerEnRecientes(this, t) }
+                logos.refrescarAccesos(tiendas.lista)
+            }
+        }.start()
         if (actual?.id == t.id && actual?.direccion == t.direccion && error.visibility != View.VISIBLE) return
         actual = t
         error.visibility = View.GONE
@@ -395,6 +413,8 @@ class MainActivity : ComponentActivity() {
         if (nombre.isEmpty() || !t.nombreAuto || nombre == t.nombre) return
         t.nombre = nombre
         tiendas.guardar()
+        logos.ponerEnRecientes(this, t)
+        Thread { logos.refrescarAccesos(tiendas.lista) }.start()   // el acceso con el nombre real
     }
 
     private inner class Cromo : WebChromeClient() {
@@ -619,8 +639,12 @@ class MainActivity : ComponentActivity() {
                 setOnCheckedChangeListener { _, marcado ->
                     if (marcado) tiendas.fija = t.id else if (tiendas.fija == t.id) tiendas.fija = null
                     mostrarTiendas()   // desmarca la que estaba elegida antes
+                    if (marcado) ofrecerAcceso(t)
                 }
             })
+            tarjeta.addView(conMargen(boton("Poner en la pantalla de inicio", false) { accesoEnInicio(t) }.apply {
+                contentDescription = "Poner ${t.nombre} en la pantalla de inicio, con el logo de la tienda"
+            }, arriba = 4, abajo = 0))
             col.addView(conMargen(tarjeta, abajo = 12))
         }
         col.addView(conMargen(boton("Agregar una tienda") { editar(null) }, arriba = 4, abajo = 28))
@@ -683,11 +707,31 @@ class MainActivity : ComponentActivity() {
                     tiendas.guardar()
                     d.dismiss()
                     if (actual?.id == t.id) actual = null   // se vuelve a cargar al abrirla
+                    Thread { logos.actualizar(t); logos.refrescarAccesos(tiendas.lista) }.start()
                     mostrarTiendas()
                 }
             }
         }
         d.show()
+    }
+
+    /** Al elegir "abrir directo": ofrece el acceso con el logo de la tienda en la pantalla de inicio. */
+    private fun ofrecerAcceso(t: Tienda) {
+        AlertDialog.Builder(this).setTitle("Acceso con el logo de ${t.nombre}")
+            .setMessage("¿Querés poner en la pantalla de inicio un acceso con el logo de ${t.nombre}? Abre su caja directo.")
+            .setPositiveButton("Sí, ponerlo") { _, _ -> accesoEnInicio(t) }
+            .setNegativeButton("Ahora no", null).show()
+    }
+
+    private fun accesoEnInicio(t: Tienda) {
+        aviso("Preparando el acceso de ${t.nombre}…")
+        Thread {
+            logos.actualizar(t)
+            runOnUiThread {
+                if (!logos.pedirAccesoEnInicio(t))
+                    aviso("Este teléfono no deja agregar accesos a la pantalla de inicio desde la app.")
+            }
+        }.start()
     }
 
     private fun borrar(t: Tienda) {
@@ -696,6 +740,7 @@ class MainActivity : ComponentActivity() {
             .setPositiveButton("Borrar") { _, _ ->
                 tiendas.lista.remove(t)
                 tiendas.guardar()
+                logos.borrar(t)
                 if (actual?.id == t.id) { actual = null; web.loadUrl("about:blank") }
                 if (tiendas.ultima == t.id) tiendas.ultima = null
                 if (tiendas.fija == t.id) tiendas.fija = null
@@ -733,5 +778,10 @@ class MainActivity : ComponentActivity() {
             try { Updater.instalar(this, v) }
             catch (e: Exception) { runOnUiThread { aviso("No se pudo bajar la actualización.") } }
         }.start()
+    }
+
+    companion object {
+        /** Id de la tienda que abre un acceso directo de la pantalla de inicio. */
+        const val EXTRA_TIENDA = "tienda"
     }
 }
